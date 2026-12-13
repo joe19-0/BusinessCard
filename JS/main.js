@@ -50,23 +50,254 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // 4. تحديث حالة المحل تلقائياً (مفتوح من 9 صباحاً حتى 12 منتصف الليل)
+    // 4. قراءة جدول مواعيد العمل من HTML (.hours-list) وتحديث حالة المحل ديناميكياً
+    const DAY_ALIASES = {
+        "0": 0, sun: 0, sunday: 0, "الاحد": 0, "احد": 0,
+        "1": 1, mon: 1, monday: 1, "الاثنين": 1, "اثنين": 1,
+        "2": 2, tue: 2, tues: 2, tuesday: 2, "الثلاثاء": 2, "ثلاثاء": 2,
+        "3": 3, wed: 3, wednesday: 3, "الاربعاء": 3, "اربعاء": 3,
+        "4": 4, thu: 4, thur: 4, thurs: 4, thursday: 4, "الخميس": 4, "خميس": 4,
+        "5": 5, fri: 5, friday: 5, "الجمعة": 5, "جمعة": 5, "الجمعه": 5, "جمعه": 5,
+        "6": 6, sat: 6, saturday: 6, "السبت": 6, "سبت": 6
+    };
+
+    const DAY_NAMES_AR = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+
+    function normalizeArabicToken(text) {
+        return text
+            .trim()
+            .toLowerCase()
+            .replace(/[أإآ]/g, "ا");
+    }
+
+    function parseDayToken(token) {
+        const normalized = normalizeArabicToken(token);
+        return Object.prototype.hasOwnProperty.call(DAY_ALIASES, normalized)
+            ? DAY_ALIASES[normalized]
+            : null;
+    }
+
+    function parseDaysAttr(daysAttr) {
+        if (!daysAttr) return [];
+        const result = new Set();
+
+        daysAttr.split(/[,،]/).forEach((part) => {
+            const trimmed = part.trim();
+            if (!trimmed) return;
+
+            const rangeMatch = trimmed.split(/\s*(?:-|–|to|إلى|الى)\s*/i);
+            if (rangeMatch.length === 2) {
+                const startDay = parseDayToken(rangeMatch[0]);
+                const endDay = parseDayToken(rangeMatch[1]);
+                if (startDay !== null && endDay !== null) {
+                    let current = startDay;
+                    for (let i = 0; i < 7; i++) {
+                        result.add(current);
+                        if (current === endDay) break;
+                        current = (current + 1) % 7;
+                    }
+                    return;
+                }
+            }
+
+            const singleDay = parseDayToken(trimmed);
+            if (singleDay !== null) {
+                result.add(singleDay);
+            }
+        });
+
+        return Array.from(result);
+    }
+
+    function parseTimeToMinutes(timeStr) {
+        if (!timeStr) return null;
+        const match = timeStr.trim().match(/^(\d{1,2}):(\d{2})(?:\s*(ص|م|am|pm))?$/i);
+        if (!match) return null;
+
+        let hours = Number(match[1]);
+        const minutes = Number(match[2]);
+        const period = match[3] ? match[3].toLowerCase() : "";
+
+        if (minutes < 0 || minutes > 59) return null;
+
+        if (period) {
+            if (hours < 1 || hours > 12) return null;
+            const isPm = period === "م" || period === "pm";
+            hours = (hours % 12) + (isPm ? 12 : 0);
+        } else if (hours < 0 || hours > 24 || (hours === 24 && minutes > 0)) {
+            return null;
+        }
+
+        return hours * 60 + minutes;
+    }
+
+    function formatMinutesArabic(totalMinutes) {
+        const normalized = ((totalMinutes % 1440) + 1440) % 1440;
+        const hours = Math.floor(normalized / 60);
+        const minutes = normalized % 60;
+        const period = hours >= 12 ? "م" : "ص";
+        const hour12 = hours % 12 || 12;
+        return `${String(hour12).padStart(2, "0")}:${String(minutes).padStart(2, "0")} ${period}`;
+    }
+
+    function loadScheduleFromDom() {
+        const scheduleByDay = Array.from({ length: 7 }, () => ({
+            closed: false,
+            open24: false,
+            shifts: []
+        }));
+
+        const items = document.querySelectorAll(".hours-list li[data-days]");
+        items.forEach((li) => {
+            const days = parseDaysAttr(li.getAttribute("data-days"));
+            if (!days.length) return;
+
+            const isClosed = li.getAttribute("data-closed") === "true";
+            const isOpen24 = li.getAttribute("data-open-24") === "true";
+            const isOverride = li.getAttribute("data-override") === "true";
+            const strongEl = li.querySelector("strong");
+
+            if (isClosed) {
+                days.forEach((d) => {
+                    scheduleByDay[d] = { closed: true, open24: false, shifts: [] };
+                });
+                if (strongEl) strongEl.textContent = "مغلق";
+                return;
+            }
+
+            if (isOpen24) {
+                days.forEach((d) => {
+                    if (isOverride) scheduleByDay[d].shifts = [];
+                    scheduleByDay[d].closed = false;
+                    scheduleByDay[d].open24 = true;
+                });
+                if (strongEl) strongEl.textContent = "مفتوح 24 ساعة";
+                return;
+            }
+
+            const openRaw = parseTimeToMinutes(li.getAttribute("data-open"));
+            const closeRaw = parseTimeToMinutes(li.getAttribute("data-close"));
+            if (openRaw === null || closeRaw === null) return;
+
+            const openMinutes = openRaw % 1440;
+            // منتصف الليل "00:00" أو "24:00" يعني نهاية اليوم الحالي (1440 دقيقة)
+            const closeMinutes = closeRaw === 0 ? 1440 : closeRaw;
+            const isOvernight = closeMinutes < openMinutes;
+
+            const openLabel = formatMinutesArabic(openMinutes);
+            const closeLabel = formatMinutesArabic(closeMinutes);
+            if (strongEl) {
+                strongEl.textContent = `${openLabel} – ${closeLabel}`;
+            }
+
+            days.forEach((d) => {
+                if (isOverride) {
+                    scheduleByDay[d] = { closed: false, open24: false, shifts: [] };
+                } else {
+                    scheduleByDay[d].closed = false;
+                }
+                scheduleByDay[d].shifts.push({
+                    openMinutes,
+                    closeMinutes,
+                    isOvernight,
+                    openLabel,
+                    closeLabel
+                });
+            });
+        });
+
+        scheduleByDay.forEach((dayInfo) => {
+            dayInfo.shifts.sort((a, b) => a.openMinutes - b.openMinutes);
+        });
+
+        return scheduleByDay;
+    }
+
+    function getCafeStatus(scheduleByDay, now = new Date()) {
+        const today = now.getDay();
+        const prevDay = (today + 6) % 7;
+        const minutesNow = now.getHours() * 60 + now.getMinutes();
+
+        const prevDayInfo = scheduleByDay[prevDay];
+        if (!prevDayInfo.closed) {
+            const overnightShift = prevDayInfo.shifts.find(
+                (shift) => shift.isOvernight && minutesNow < shift.closeMinutes
+            );
+            if (overnightShift) {
+                return {
+                    isOpen: true,
+                    text: `مفتوح الآن • يغلق ${overnightShift.closeLabel}`
+                };
+            }
+        }
+
+        const todayInfo = scheduleByDay[today];
+        if (!todayInfo.closed) {
+            if (todayInfo.open24) {
+                return {
+                    isOpen: true,
+                    text: "مفتوح الآن • مفتوح 24 ساعة"
+                };
+            }
+
+            const activeShift = todayInfo.shifts.find((shift) =>
+                shift.isOvernight
+                    ? minutesNow >= shift.openMinutes
+                    : minutesNow >= shift.openMinutes && minutesNow < shift.closeMinutes
+            );
+            if (activeShift) {
+                return {
+                    isOpen: true,
+                    text: `مفتوح الآن • يغلق ${activeShift.closeLabel}`
+                };
+            }
+
+            const upcomingToday = todayInfo.shifts.find((shift) => shift.openMinutes > minutesNow);
+            if (upcomingToday) {
+                return {
+                    isOpen: false,
+                    text: `مغلق حاليًا • يفتح ${upcomingToday.openLabel}`
+                };
+            }
+        }
+
+        for (let offset = 1; offset <= 7; offset++) {
+            const targetDay = (today + offset) % 7;
+            const targetInfo = scheduleByDay[targetDay];
+            if (targetInfo.closed) continue;
+
+            if (targetInfo.open24 || targetInfo.shifts.length > 0) {
+                const openLabel = targetInfo.open24
+                    ? formatMinutesArabic(0)
+                    : targetInfo.shifts[0].openLabel;
+                const dayPrefix = offset === 1 ? "غدًا " : `${DAY_NAMES_AR[targetDay]} `;
+                return {
+                    isOpen: false,
+                    text: `مغلق حاليًا • يفتح ${dayPrefix}${openLabel}`
+                };
+            }
+        }
+
+        return {
+            isOpen: false,
+            text: "مغلق حاليًا"
+        };
+    }
+
+    const cafeSchedule = loadScheduleFromDom();
+
     function updateOpenStatus() {
-        const now = new Date();
-        const hour = now.getHours();
-        const isOpen = hour >= 9 && hour < 24;
+        const status = getCafeStatus(cafeSchedule);
         const dot = document.getElementById("statusDot");
         const statusText = document.getElementById("statusText");
+        if (!dot || !statusText) return;
 
-        if (isOpen) {
-            dot.classList.remove("closed");
-            statusText.textContent = "مفتوح الآن • يغلق 12:00 ص";
-        } else {
-            dot.classList.add("closed");
-            statusText.textContent = "مغلق حاليًا • يفتح 9:00 ص";
-        }
+        dot.classList.toggle("closed", !status.isOpen);
+        statusText.textContent = status.text;
     }
+
     updateOpenStatus();
+    setInterval(updateOpenStatus, 60000);
 
     // 5. التحكم في النوافذ المنبثقة (Modals)
     function openModal(id) {
@@ -88,6 +319,34 @@ document.addEventListener("DOMContentLoaded", () => {
             if (e.target === modal) modal.classList.remove("open");
         });
     }); 
+
+    // فلترة عناصر صندوق المنيو حسب التصنيف
+    const menuTabs = document.querySelectorAll(".menu-tab");
+    const menuBoxItems = document.querySelectorAll(".menu-box-item");
+
+    if (menuTabs.length && menuBoxItems.length) {
+        menuTabs.forEach((tab) => {
+            tab.addEventListener("click", () => {
+                const filter = tab.getAttribute("data-menu-filter") || "all";
+
+                menuTabs.forEach((btn) => {
+                    const isActive = btn === tab;
+                    btn.classList.toggle("is-active", isActive);
+                    btn.setAttribute("aria-selected", String(isActive));
+                });
+
+                menuBoxItems.forEach((item) => {
+                    const category = item.getAttribute("data-category");
+                    const shouldShow = filter === "all" || category === filter;
+                    if (shouldShow) {
+                        item.removeAttribute("hidden");
+                    } else {
+                        item.setAttribute("hidden", "");
+                    }
+                });
+            });
+        });
+    }
 
     // إظهار وإخفاء QR Code تحت انستا باي والمحفظة
     document.querySelectorAll(".qr-toggle-btn").forEach((btn) => {
