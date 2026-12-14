@@ -10,7 +10,7 @@
     <meta name="description" content="كل روابط كافيه الحاج احمد في مكان واحد: تواصل واتساب، موقعنا على الخريطة، تقييم جوجل، المنيو، ودفع سريع عبر InstaPay والمحفظة." />
 
     <!-- أيقونة التاب (تقدر تحط لينك صورة أو لوجو المحل) -->
-    <link rel="icon" type="image/png" href="logo.png" />
+    <link rel="icon" type="image/png" href="images/logo.png" />
 
     <!-- Google Font: IBM Plex Sans Arabic (خط عربي احترافي وواقعي جدًا) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -29,16 +29,23 @@
     <main class="container">
         <!-- بيانات المحل -->
         <section class="profile-section">
-            <div class="avatar-wrapper">
-                <!-- تقدر تغير اللينك ده بصورة لوجو المحل -->
-                <img src="https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=300&q=80"
-                    alt="شعار المحل" class="avatar" />
-                <span class="verified-badge" title="حساب موثق">
-                    <i class="fa-solid fa-check"></i>
-                </span>
+            <div class="brand-lockup">
+                <div class="avatar-wrapper">
+                    <div class="avatar-frame">
+                        <!-- تقدر تغير اللينك ده بصورة لوجو المحل -->
+                        <img src="https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=300&q=80"
+                            alt="شعار المحل" class="avatar" />
+                    </div>
+                    <span class="verified-badge" title="حساب موثق" aria-label="حساب موثق">
+                        <i class="fa-solid fa-check" aria-hidden="true"></i>
+                    </span>
+                </div>
+
+                <div class="brand-heading">
+                    <h1 id="bizName" class="biz-name">كافيه الحاج احمد</h1>
+                </div>
             </div>
 
-            <h1 id="bizName" class="biz-name">كافيه الحاج احمد</h1>
             <p id="bizBio" class="biz-bio">قهوة مختصة، مخبوزات طازجة يوميًا، وأجواء هادئة للشغل والقعدة الحلوة.</p>
 
             <!-- حالة المحل التلقائية -->
@@ -103,84 +110,53 @@
         </section>
 
         <!-- صندوق المنيو السريع -->
-        <section class="menu-box" id="menuBox" aria-labelledby="menuBoxTitle">
-            <div class="section-header">
-                <i class="fa-solid fa-mug-hot" aria-hidden="true"></i>
-                <h2 id="menuBoxTitle">منيو الكافيه والأسعار</h2>
-            </div>
+        <section class="menu-box reveal-section" id="menuBox" aria-labelledby="menuBoxTitle">
+            <button type="button" id="menuToggleBtn" class="menu-toggle-box" aria-expanded="false"
+                aria-controls="menuPhotoPanel">
+                <div class="menu-toggle-icon" aria-hidden="true">
+                    <i class="fa-solid fa-mug-hot"></i>
+                </div>
+                <div class="menu-toggle-text">
+                    <h2 id="menuBoxTitle">منيو الكافيه والأسعار</h2>
+                    <span id="menuToggleHint">اضغط هنا لعرض صورة المنيو الكاملة</span>
+                </div>
+                <span class="menu-toggle-action">
+                    <span id="menuToggleLabel">عرض</span>
+                    <i class="fa-solid fa-chevron-down menu-chevron" aria-hidden="true"></i>
+                </span>
+            </button>
 
-            <div class="menu-tabs" role="tablist" aria-label="تصنيفات المنيو">
-                <button type="button" class="menu-tab is-active" data-menu-filter="all" role="tab" aria-selected="true">
-                    الكل
-                </button>
-                <button type="button" class="menu-tab" data-menu-filter="drinks" role="tab" aria-selected="false">
-                    مشروبات
-                </button>
-                <button type="button" class="menu-tab" data-menu-filter="bakery" role="tab" aria-selected="false">
-                    مخبوزات وحلويات
-                </button>
-            </div>
-
-            <div class="menu-box-list">
-                <article class="menu-box-item" data-category="drinks">
-                    <div class="menu-item-icon" aria-hidden="true">
-                        <i class="fa-solid fa-martini-glass-citrus"></i>
+            <!-- تقدر تغير مسار الصورة لأي صورة منيو خاصة بالكافيه -->
+            <div id="menuPhotoPanel" class="menu-photo-panel" aria-hidden="true">
+                <div class="menu-photo-inner">
+                    <div class="menu-photo-frame">
+                        <button type="button" id="menuPhotoZoomBtn" class="menu-photo-zoom-trigger"
+                            aria-label="تكبير صورة المنيو">
+                            <img src="images/menu-photo.png" alt="صورة منيو كافيه الحاج احمد"
+                                class="menu-photo-img" />
+                            <span class="menu-zoom-badge">
+                                <i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i>
+                                <span>اضغط للتكبير</span>
+                            </span>
+                        </button>
                     </div>
-                    <div class="menu-item-info">
-                        <strong>سبانيش لاتيه مثلج</strong>
-                        <span>إسبريسو مزدوج مع حليب مكثف محلى</span>
+                    <div class="menu-photo-actions">
+                        <button type="button" id="menuZoomBtn" class="menu-action-btn">
+                            <i class="fa-solid fa-expand" aria-hidden="true"></i>
+                            <span>تكبير المنيو</span>
+                        </button>
+                        <a href="images/menu-photo.png" download="menu-elhag-ahmed.png"
+                            class="menu-action-btn secondary">
+                            <i class="fa-solid fa-download" aria-hidden="true"></i>
+                            <span>حفظ الصورة</span>
+                        </a>
                     </div>
-                    <span class="menu-item-price">85 ج.م</span>
-                </article>
-
-                <article class="menu-box-item" data-category="drinks">
-                    <div class="menu-item-icon" aria-hidden="true">
-                        <i class="fa-solid fa-mug-saucer"></i>
-                    </div>
-                    <div class="menu-item-info">
-                        <strong>فلات وايت</strong>
-                        <span>إسبريسو محمص حديثًا مع حليب مخملي</span>
-                    </div>
-                    <span class="menu-item-price">70 ج.م</span>
-                </article>
-
-                <article class="menu-box-item" data-category="bakery">
-                    <div class="menu-item-icon" aria-hidden="true">
-                        <i class="fa-solid fa-bread-slice"></i>
-                    </div>
-                    <div class="menu-item-info">
-                        <strong>كرواسون زبدة فرنسي</strong>
-                        <span>مخبوز طازج يوميًا</span>
-                    </div>
-                    <span class="menu-item-price">65 ج.م</span>
-                </article>
-
-                <article class="menu-box-item" data-category="bakery">
-                    <div class="menu-item-icon" aria-hidden="true">
-                        <i class="fa-solid fa-cookie-bite"></i>
-                    </div>
-                    <div class="menu-item-info">
-                        <strong>تشيز كيك لوتس</strong>
-                        <span>قطعة غنية بطبقة بسكويت اللوتس</span>
-                    </div>
-                    <span class="menu-item-price">95 ج.م</span>
-                </article>
-
-                <article class="menu-box-item" data-category="drinks">
-                    <div class="menu-item-icon" aria-hidden="true">
-                        <i class="fa-solid fa-glass-water"></i>
-                    </div>
-                    <div class="menu-item-info">
-                        <strong>أيس موكا</strong>
-                        <span>إسبريسو بارد مع صوص الشوكولاتة الداكنة</span>
-                    </div>
-                    <span class="menu-item-price">80 ج.م</span>
-                </article>
+                </div>
             </div>
         </section>
 
         <!-- قسم الدفع السريع -->
-        <section class="payment-box">
+        <section class="payment-box reveal-section">
             <div class="section-header">
                 <i class="fa-solid fa-wallet"></i>
                 <h2>الدفع السريع والتحويل</h2>
@@ -201,6 +177,17 @@
                     </button>
                 </div>
 
+                <!-- استبدل الرابط باللينك المباشر الخاص بحسابك من تطبيق InstaPay (مثال: https://ipn.eg/S/Elhagahmedcafe/instapay/XXXX) -->
+                <a href="https://ipn.eg/S/Elhagahmedcafe/instapay" target="_blank" rel="noopener"
+                    class="direct-pay-btn instapay-direct" data-direct-copy="instapayVal"
+                    data-pay-msg="تم نسخ الحساب Elhagahmedcafe@instapay وجاري فتح InstaPay">
+                    <span class="direct-pay-main">
+                        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                        <span>الدفع المباشر عبر تطبيق InstaPay</span>
+                    </span>
+                    <i class="fa-solid fa-arrow-up-right-from-square direct-pay-arrow" aria-hidden="true"></i>
+                </a>
+
                 <div class="qr-toggle-wrap">
                     <button type="button" class="qr-toggle-btn" data-qr-target="instapayQrBox"
                         data-qr-source="instapayVal" data-qr-label="InstaPay" aria-expanded="false"
@@ -212,11 +199,13 @@
                         <i class="fa-solid fa-chevron-down qr-chevron" aria-hidden="true"></i>
                     </button>
 
-                    <div id="instapayQrBox" class="inline-qr-panel" hidden>
-                        <div class="inline-qr-frame">
-                            <img class="inline-qr-img" alt="QR كود InstaPay" />
+                    <div id="instapayQrBox" class="inline-qr-panel" aria-hidden="true">
+                        <div class="inline-qr-inner">
+                            <div class="inline-qr-frame">
+                                <img class="inline-qr-img" alt="QR كود InstaPay" />
+                            </div>
+                            <span class="inline-qr-caption">امسح الكود للتحويل على InstaPay</span>
                         </div>
-                        <span class="inline-qr-caption">امسح الكود للتحويل على InstaPay</span>
                     </div>
                 </div>
             </div>
@@ -236,6 +225,27 @@
                     </button>
                 </div>
 
+                <!-- رابط تحويل مباشر لفودافون كاش على الرقم الرئيسي للمحل + روابط سريعة لباقي المحافظ -->
+                <a href="tel:*9*7*01278915531%23" class="direct-pay-btn wallet-direct"
+                    data-direct-copy="walletVal"
+                    data-pay-msg="تم نسخ الرقم 01278915531 وجاري فتح التحويل عبر فودافون كاش">
+                    <span class="direct-pay-main">
+                        <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+                        <span>تحويل فوري على المحفظة (فودافون كاش)</span>
+                    </span>
+                    <i class="fa-solid fa-arrow-left direct-pay-arrow" aria-hidden="true"></i>
+                </a>
+
+                <div class="wallet-shortcuts" aria-label="اختصارات المحافظ الأخرى">
+                    <span class="wallet-shortcuts-label">محفظة أخرى:</span>
+                    <a href="tel:%237115%23" class="wallet-chip" data-direct-copy="walletVal"
+                        data-pay-msg="تم نسخ 01278915531 وجاري فتح أورنج كاش">أورنج كاش</a>
+                    <a href="tel:*777%23" class="wallet-chip" data-direct-copy="walletVal"
+                        data-pay-msg="تم نسخ 01278915531 وجاري فتح اتصالات كاش">اتصالات كاش</a>
+                    <a href="tel:*322%23" class="wallet-chip" data-direct-copy="walletVal"
+                        data-pay-msg="تم نسخ 01278915531 وجاري فتح WE Pay">WE Pay</a>
+                </div>
+
                 <div class="qr-toggle-wrap">
                     <button type="button" class="qr-toggle-btn" data-qr-target="walletQrBox"
                         data-qr-source="walletVal" data-qr-label="المحفظة" aria-expanded="false"
@@ -247,18 +257,20 @@
                         <i class="fa-solid fa-chevron-down qr-chevron" aria-hidden="true"></i>
                     </button>
 
-                    <div id="walletQrBox" class="inline-qr-panel" hidden>
-                        <div class="inline-qr-frame">
-                            <img class="inline-qr-img" alt="QR كود المحفظة" />
+                    <div id="walletQrBox" class="inline-qr-panel" aria-hidden="true">
+                        <div class="inline-qr-inner">
+                            <div class="inline-qr-frame">
+                                <img class="inline-qr-img" alt="QR كود المحفظة" />
+                            </div>
+                            <span class="inline-qr-caption">امسح الكود لنسخ/معرفة رقم المحفظة</span>
                         </div>
-                        <span class="inline-qr-caption">امسح الكود لنسخ/معرفة رقم المحفظة</span>
                     </div>
                 </div>
             </div>
         </section>
 
         <!-- السوشيال ميديا -->
-        <footer class="social-section">
+        <section class="social-section reveal-section">
             <a href="https://facebook.com" target="_blank" rel="noopener" class="social-link" aria-label="Facebook">
                 <i class="fa-brands fa-facebook-f"></i>
             </a>
@@ -271,9 +283,15 @@
             <a href="https://m.me" target="_blank" rel="noopener" class="social-link" aria-label="Messenger">
                 <i class="fa-brands fa-facebook-messenger"></i>
             </a>
-        </footer>
+        </section>
 
     </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>كافيه الحاج احمد — سموحة، اسكندرية</p>
+        </div>
+    </footer>
 
     <!-- نافذة مواعيد العمل -->
     <div id="hoursModal" class="modal" aria-hidden="true">
@@ -359,6 +377,19 @@
                     </div>
                     <span class="price">95 ج.م</span>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تكبير صورة المنيو -->
+    <div id="menuImageModal" class="modal image-modal" aria-hidden="true">
+        <div class="modal-content image-modal-content">
+            <div class="modal-header">
+                <h3>منيو كافيه الحاج احمد</h3>
+                <button class="close-modal" data-close="menuImageModal" aria-label="إغلاق">&times;</button>
+            </div>
+            <div class="image-modal-body">
+                <img src="images/menu-photo.png" alt="صورة منيو كافيه الحاج احمد" class="menu-photo-full" />
             </div>
         </div>
     </div>

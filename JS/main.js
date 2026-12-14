@@ -9,6 +9,23 @@ document.addEventListener("DOMContentLoaded", () => {
         toastTimer = setTimeout(() => toast.classList.remove("show"), 2500);
     }
 
+    // دالة مساعدة للنسخ للحافظة مع بديل للمتصفحات القديمة
+    async function copyTextToClipboard(text) {
+        try {
+            await navigator.clipboard.writeText(text);
+        } catch {
+            const temp = document.createElement("textarea");
+            temp.value = text;
+            temp.setAttribute("readonly", "");
+            temp.style.position = "absolute";
+            temp.style.left = "-9999px";
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand("copy");
+            document.body.removeChild(temp);
+        }
+    }
+
     // 3. نسخ أرقام InstaPay والمحفظة
     document.querySelectorAll(".copy-btn").forEach((btn) => {
         let resetTimer;
@@ -19,20 +36,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!targetEl) return;
             const text = targetEl.textContent.trim();
 
-            try {
-                await navigator.clipboard.writeText(text);
-            } catch {
-                // بديل للمتصفحات القديمة
-                const temp = document.createElement("textarea");
-                temp.value = text;
-                temp.setAttribute("readonly", "");
-                temp.style.position = "absolute";
-                temp.style.left = "-9999px";
-                document.body.appendChild(temp);
-                temp.select();
-                document.execCommand("copy");
-                document.body.removeChild(temp);
-            }
+            await copyTextToClipboard(text);
 
             showToast(msg);
             const icon = btn.querySelector("i");
@@ -47,6 +51,19 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (icon) icon.className = "fa-regular fa-copy";
                 if (label) label.textContent = "نسخ";
             }, 1800);
+        });
+    });
+
+    // 3.5 نسخ الحساب تلقائياً عند الضغط على روابط الدفع المباشر
+    document.querySelectorAll("[data-direct-copy]").forEach((link) => {
+        link.addEventListener("click", () => {
+            const targetId = link.getAttribute("data-direct-copy");
+            const targetEl = targetId ? document.getElementById(targetId) : null;
+            const msg = link.getAttribute("data-pay-msg") || "تم النسخ وجاري فتح التطبيق";
+            if (targetEl) {
+                copyTextToClipboard(targetEl.textContent.trim());
+            }
+            showToast(msg);
         });
     });
 
@@ -301,10 +318,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 5. التحكم في النوافذ المنبثقة (Modals)
     function openModal(id) {
-        document.getElementById(id).classList.add("open");
+        const modal = document.getElementById(id);
+        if (!modal) return;
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
     }
     function closeModal(id) {
-        document.getElementById(id).classList.remove("open");
+        const modal = document.getElementById(id);
+        if (!modal) return;
+        modal.classList.remove("open");
+        modal.setAttribute("aria-hidden", "true");
     }
 
     document.getElementById("hoursModalBtn").addEventListener("click", () => openModal("hoursModal"));
@@ -316,39 +339,50 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.querySelectorAll(".modal").forEach((modal) => {
         modal.addEventListener("click", (e) => {
-            if (e.target === modal) modal.classList.remove("open");
+            if (e.target === modal) closeModal(modal.id);
         });
-    }); 
+    });
 
-    // فلترة عناصر صندوق المنيو حسب التصنيف
-    const menuTabs = document.querySelectorAll(".menu-tab");
-    const menuBoxItems = document.querySelectorAll(".menu-box-item");
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            document.querySelectorAll(".modal.open").forEach((modal) => closeModal(modal.id));
+        }
+    });
 
-    if (menuTabs.length && menuBoxItems.length) {
-        menuTabs.forEach((tab) => {
-            tab.addEventListener("click", () => {
-                const filter = tab.getAttribute("data-menu-filter") || "all";
+    // صندوق المنيو: إظهار وإخفاء صورة المنيو أسفل الصندوق + نافذة التكبير
+    const menuBox = document.getElementById("menuBox");
+    const menuToggleBtn = document.getElementById("menuToggleBtn");
+    const menuPhotoPanel = document.getElementById("menuPhotoPanel");
+    const menuToggleLabel = document.getElementById("menuToggleLabel");
+    const menuToggleHint = document.getElementById("menuToggleHint");
+    const menuPhotoZoomBtn = document.getElementById("menuPhotoZoomBtn");
+    const menuZoomBtn = document.getElementById("menuZoomBtn");
 
-                menuTabs.forEach((btn) => {
-                    const isActive = btn === tab;
-                    btn.classList.toggle("is-active", isActive);
-                    btn.setAttribute("aria-selected", String(isActive));
-                });
+    if (menuBox && menuToggleBtn && menuPhotoPanel) {
+        menuToggleBtn.addEventListener("click", () => {
+            const isOpen = menuPhotoPanel.classList.toggle("is-open");
+            menuBox.classList.toggle("is-open", isOpen);
+            menuToggleBtn.setAttribute("aria-expanded", String(isOpen));
+            menuPhotoPanel.setAttribute("aria-hidden", String(!isOpen));
 
-                menuBoxItems.forEach((item) => {
-                    const category = item.getAttribute("data-category");
-                    const shouldShow = filter === "all" || category === filter;
-                    if (shouldShow) {
-                        item.removeAttribute("hidden");
-                    } else {
-                        item.setAttribute("hidden", "");
-                    }
-                });
-            });
+            if (menuToggleLabel) {
+                menuToggleLabel.textContent = isOpen ? "إخفاء" : "عرض";
+            }
+            if (menuToggleHint) {
+                menuToggleHint.textContent = isOpen
+                    ? "اضغط لإخفاء صورة المنيو"
+                    : "اضغط هنا لعرض صورة المنيو الكاملة";
+            }
         });
     }
 
-    // إظهار وإخفاء QR Code تحت انستا باي والمحفظة
+    [menuPhotoZoomBtn, menuZoomBtn].forEach((btn) => {
+        if (btn) {
+            btn.addEventListener("click", () => openModal("menuImageModal"));
+        }
+    });
+
+    // إظهار وإخفاء QR Code تحت انستا باي والمحفظة بسلاسة
     document.querySelectorAll(".qr-toggle-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             const panelId = btn.getAttribute("data-qr-target");
@@ -362,8 +396,8 @@ document.addEventListener("DOMContentLoaded", () => {
             const labelSpan = btn.querySelector(".qr-btn-text") || btn.querySelector("span");
             if (!panel) return;
 
-            const isHidden = panel.hasAttribute("hidden");
-            if (isHidden) {
+            const willOpen = !panel.classList.contains("is-open");
+            if (willOpen) {
                 const img = panel.querySelector(".inline-qr-img");
                 if (img && qrValue && img.dataset.qrEncoded !== qrValue) {
                     if (window.BusinessCardQR && typeof window.BusinessCardQR.createQrSvgDataUri === "function") {
@@ -373,11 +407,13 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
                     img.dataset.qrEncoded = qrValue;
                 }
-                panel.removeAttribute("hidden");
+                panel.classList.add("is-open");
+                panel.setAttribute("aria-hidden", "false");
                 btn.setAttribute("aria-expanded", "true");
                 if (labelSpan) labelSpan.textContent = "إخفاء QR كود";
             } else {
-                panel.setAttribute("hidden", "");
+                panel.classList.remove("is-open");
+                panel.setAttribute("aria-hidden", "true");
                 btn.setAttribute("aria-expanded", "false");
                 if (labelSpan) {
                     labelSpan.textContent = qrLabel ? `إظهار QR كود ${qrLabel}` : "إظهار QR كود";
@@ -385,4 +421,25 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     });
+
+    // حركات ظهور العناصر احترافية عند التمرير
+    const revealSections = document.querySelectorAll(".reveal-section");
+    if (revealSections.length) {
+        if ("IntersectionObserver" in window) {
+            const revealObserver = new IntersectionObserver(
+                (entries, observer) => {
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add("is-visible");
+                            observer.unobserve(entry.target);
+                        }
+                    });
+                },
+                { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
+            );
+            revealSections.forEach((section) => revealObserver.observe(section));
+        } else {
+            revealSections.forEach((section) => section.classList.add("is-visible"));
+        }
+    }
 });
