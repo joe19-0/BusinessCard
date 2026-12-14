@@ -386,38 +386,19 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll(".qr-toggle-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             const panelId = btn.getAttribute("data-qr-target");
-            const sourceId = btn.getAttribute("data-qr-source");
-            const sourceEl = sourceId ? document.getElementById(sourceId) : null;
-            const qrValue = sourceEl
-                ? sourceEl.textContent.trim()
-                : (btn.getAttribute("data-qr-value") || "").trim();
             const qrLabel = btn.getAttribute("data-qr-label") || "";
             const panel = document.getElementById(panelId);
             const labelSpan = btn.querySelector(".qr-btn-text") || btn.querySelector("span");
             if (!panel) return;
 
-            const willOpen = !panel.classList.contains("is-open");
-            if (willOpen) {
-                const img = panel.querySelector(".inline-qr-img");
-                if (img && qrValue && img.dataset.qrEncoded !== qrValue) {
-                    if (window.BusinessCardQR && typeof window.BusinessCardQR.createQrSvgDataUri === "function") {
-                        img.src = window.BusinessCardQR.createQrSvgDataUri(qrValue);
-                    } else {
-                        img.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrValue)}`;
-                    }
-                    img.dataset.qrEncoded = qrValue;
-                }
-                panel.classList.add("is-open");
-                panel.setAttribute("aria-hidden", "false");
-                btn.setAttribute("aria-expanded", "true");
-                if (labelSpan) labelSpan.textContent = "إخفاء QR كود";
-            } else {
-                panel.classList.remove("is-open");
-                panel.setAttribute("aria-hidden", "true");
-                btn.setAttribute("aria-expanded", "false");
-                if (labelSpan) {
-                    labelSpan.textContent = qrLabel ? `إظهار QR كود ${qrLabel}` : "إظهار QR كود";
-                }
+            const isOpen = panel.classList.toggle("is-open");
+            panel.setAttribute("aria-hidden", String(!isOpen));
+            btn.setAttribute("aria-expanded", String(isOpen));
+
+            if (labelSpan) {
+                labelSpan.textContent = isOpen
+                    ? "إخفاء QR كود"
+                    : (qrLabel ? `إظهار QR كود ${qrLabel}` : "إظهار QR كود");
             }
         });
     });
